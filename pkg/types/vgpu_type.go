@@ -34,18 +34,20 @@ const (
 
 	// timeSlicedRegex represents the format for a time-sliced, vGPU type name.
 	// It embeds the GPU type, framebuffer size in GB, and a letter representing the 'series'.
+	// The series letter is absent from the vGPU types of some drivers (i.e. DC-48 with the
+	// NVIDIA Cloud Gaming driver).
 	// Note: The framebuffer size can be '0' to represent 512MB (i.e. M60-0Q).
-	timeSlicedRegex = "^(?P<GPU>[A-Z0-9]+(-([a-zA-Z]+))*)-(?P<GB>0|[1-9][0-9]*)(?P<S>A|B|C|Q)$"
+	timeSlicedRegex = "^(?P<GPU>[A-Z0-9]+(-([a-zA-Z]+))*)-(?P<GB>0|[1-9][0-9]*)(?P<S>A|B|C|Q)?$"
 	// migBackedRegex represents the format for a MIG-backed, vGPU type name.
 	// In addition to embedding all of the fields from 'timeSlicedRegex', it also
 	// contains the number of GPU instances and any additional attributes (i.e. media extensions).
-	migBackedRegex = "^(?P<GPU>[A-Z0-9]+)-(?P<G>[1-9])-(?P<GB>0|[1-9][0-9]*)(?P<S>A|B|C|Q)(?P<ATTR>(ME|NOME|MEALL|GFX))?$"
+	migBackedRegex = "^(?P<GPU>[A-Z0-9]+)-(?P<G>[1-9])-(?P<GB>0|[1-9][0-9]*)(?P<S>A|B|C|Q)?(?P<ATTR>(ME|NOME|MEALL|GFX))?$"
 )
 
 // VGPUType represents a specific vGPU type.
-// Time-sliced vGPU types appear as <gpu>-<gb><series>.
-// MIG-backed vGPU types appear as <gpu>-<g>-<gb><series>[ME, NOME, MEALL, GFX].
-// Examples include "A100-40C", "A100D-80C", "A100-1-5C", "A100-1-5CME", "DC-1-24CGFX" etc.
+// Time-sliced vGPU types appear as <gpu>-<gb>[<series>].
+// MIG-backed vGPU types appear as <gpu>-<g>-<gb>[<series>][ME, NOME, MEALL, GFX].
+// Examples include "A100-40C", "A100D-80C", "A100-1-5C", "A100-1-5CME", "DC-1-24CGFX", "DC-48" etc.
 type VGPUType struct {
 	GPU  string
 	G    int
@@ -82,10 +84,11 @@ func ParseVGPUType(s string) (*VGPUType, error) {
 		return nil, fmt.Errorf("malformed number for framebuffer size '%s'", gbStr)
 	}
 
-	seriesStr := captureGroups["S"]
-	series = Series(seriesStr[0])
-	if !series.IsValid() {
-		return nil, fmt.Errorf("invalid series '%c'", series)
+	if seriesStr := captureGroups["S"]; seriesStr != "" {
+		series = Series(seriesStr[0])
+		if !series.IsValid() {
+			return nil, fmt.Errorf("invalid series '%c'", series)
+		}
 	}
 
 	gStr, ok := captureGroups["G"]
