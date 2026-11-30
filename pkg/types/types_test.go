@@ -168,6 +168,16 @@ func TestParseVGPUType(t *testing.T) {
 			"RTX6000-Ada-2Q",
 			true,
 		},
+		{
+			"Valid time-sliced type without a series (DC-48)",
+			"DC-48",
+			true,
+		},
+		{
+			"Valid MIG-backed type without a series (DC-1-12)",
+			"DC-1-12",
+			true,
+		},
 	}
 
 	for _, tc := range testCases {
@@ -178,6 +188,28 @@ func TestParseVGPUType(t *testing.T) {
 			} else {
 				require.Error(t, err)
 			}
+		})
+	}
+}
+
+func TestParseVGPUTypeWithoutSeries(t *testing.T) {
+	testCases := []struct {
+		device string
+		g      int
+		gb     int
+	}{
+		{"DC-48", 0, 48},
+		{"DC-1-12", 1, 12},
+		{"DC-1-12Q", 1, 12},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.device, func(t *testing.T) {
+			vgpuType, err := ParseVGPUType(tc.device)
+			require.Nil(t, err)
+			require.Equal(t, "DC", vgpuType.GPU)
+			require.Equal(t, tc.g, vgpuType.G)
+			require.Equal(t, tc.gb, vgpuType.GB)
 		})
 	}
 }
@@ -244,6 +276,21 @@ func TestVGPUConfigAssertValid(t *testing.T) {
 				"RTX6000-Ada-2Q": 24,
 			},
 			true,
+		},
+		{
+			"Valid config - type without a series",
+			map[string]int{
+				"DC-48": 2,
+			},
+			true,
+		},
+		{
+			"Invalid config - time-sliced and MIG-backed types without a series",
+			map[string]int{
+				"DC-48":   1,
+				"DC-1-12": 1,
+			},
+			false,
 		},
 	}
 
