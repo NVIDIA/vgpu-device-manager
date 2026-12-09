@@ -15,7 +15,6 @@ spec:
       labels:
         app: vgpu-device-manager
     spec:
-      serviceAccount: vgpu-device-manager
       serviceAccountName: vgpu-device-manager
       containers:
       - name: vgpu-device-manager
